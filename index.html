@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>عالم المكعبات</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -57,6 +60,7 @@ h3{margin:14px 0 4px;color:#ffd83d}
 <div id="menu" class="panel">
   <div class="card">
     <h1>🧊 عالم المكعبات</h1>
+    <p class="small" style="font-weight:700;color:#ffd83d">الإصدار 4 — زاوية رؤية ٧٠° وفكّ حشر تلقائي</p>
     <p>بيئات وكهوف ومعادن وكائنات ونجاة: ابنِ، اكسر، اصنع، وكلّ ما تبنيه أو تحذفه <b>ينحفظ تلقائيًا</b> على هذا الجهاز والمتصفح.</p>
     <button class="btn" id="playSurv">▶ العب — طور النجاة</button>
     <button class="btn blue" id="playCrea">🎨 العب — الطور الإبداعي</button>
@@ -153,7 +157,9 @@ h3{margin:14px 0 4px;color:#ffd83d}
 <script>
 "use strict";
 /* عالم المكعبات — لعبة أصلية بالكامل: كود وخامات وأصوات مولّدة هنا، بدون أي أصول خارجية */
-const SAVE_KEY="alam-almukaabat-save-v1"; // نفس مفتاح النسخة الأولى: عالمك القديم يُرحَّل ولا يضيع
+const SAVE_KEY="alam-almukaabat-save-v1";
+const GAME_VERSION=4;
+const FOV_DEG=70,FOV_RAD=FOV_DEG*Math.PI/180; // زاوية رؤية رأسية ٧٠ درجة بالضبط (1.22173 راديان) // نفس مفتاح النسخة الأولى: عالمك القديم يُرحَّل ولا يضيع
 const SX=64,SY=40,SZ=64,WATER=10,CH=16;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,LOG=4,LEAVES=5,SAND=6,GLASS=7,BRICK=8,PLANKS=9,WATERB=10,
  SNOW=11,CACTUS=12,COBBLE=13,COALORE=14,IRONORE=15,GOLDORE=16,DIAMORE=17,TORCH=18,TABLE=19,
@@ -504,7 +510,13 @@ function makeAtlas(){
   tile(3,"#7d7d7d",["#6a6a6a","#8f8f8f","#5c5c5c"]);
   tile(4,"#5d4630",["#4a3724","#6e5439"],ox=>{for(let x=0;x<T;x+=4){g.fillStyle="#42301e";g.fillRect(ox+x,0,1,T);}});
   tile(5,"#b09254",["#9a7d44","#c2a468"],ox=>{g.strokeStyle="#7a6238";g.strokeRect(ox+2.5,2.5,11,11);g.strokeRect(ox+5.5,5.5,5,5);});
-  tile(6,"#3e7d26",["#2f6119","#4f9a33","#356e20"],ox=>{g.clearRect(ox,0,2,2);g.clearRect(ox+14,0,2,2);g.clearRect(ox,14,2,2);g.clearRect(ox+14,14,2,2);for(let k=0;k<22;k++)g.clearRect(ox+((rnd()*16)|0),(rnd()*16)|0,1,1);});
+  tile(6,"#3e7d26",["#2f6119","#57a83a","#356e20","#6abe30"],ox=>{
+    // ثقوب ألفا كبيرة وواضحة (~٤٠٪) ترى السماء والخلفية من خلالها
+    const holes=[[0,0,3,3],[6,0,3,2],[12,0,4,3],[2,5,3,3],[9,4,4,3],[14,7,2,3],[0,10,3,3],[5,11,4,3],[12,12,4,4],[7,7,2,2]];
+    for(const h of holes)g.clearRect(ox+h[0],h[1],h[2],h[3]);
+    g.fillStyle="#7ed957";for(let k=0;k<18;k++){const x=(rnd()*16)|0,y=(rnd()*16)|0;
+      if(g.getImageData(ox+x,y,1,1).data[3]>0)g.fillRect(ox+x,y,1,1);}
+  });
   tile(7,"#e3d79b",["#d5c684","#efe4b0"]);
   tile(8,"rgba(190,230,240,0.18)",["rgba(220,245,250,0.25)"],ox=>{
     g.strokeStyle="rgba(240,255,255,0.95)";g.strokeRect(ox+0.5,0.5,15,15);
@@ -513,7 +525,9 @@ function makeAtlas(){
     g.fillStyle="#cbb9a6";for(let y=3;y<T;y+=4)g.fillRect(ox,y,T,1);
     for(let r=0;r<4;r++){const off=r%2?4:0;for(let x=off;x<T;x+=8)g.fillRect(ox+x,r*4,1,3);}});
   tile(10,"#a9834f",["#96733f","#bb965c"],ox=>{g.fillStyle="#7d5f36";for(let y=3;y<T;y+=4)g.fillRect(ox,y,T,1);});
-  tile(11,"#2e6fd8",["#2a63c4","#3d82e8","#3578dd"]);
+  tile(11,"#2e6fd8",["#2a63c4","#3d82e8","#3578dd"],ox=>{
+    g.fillStyle="#9fd8ff";for(let y=1;y<T;y+=4)for(let x=(y%8?1:5);x<T-3;x+=7)g.fillRect(ox+x,y,4,1);
+    g.fillStyle="#dff4ff";for(let y=3;y<T;y+=4)for(let x=(y%8?8:2);x<T-2;x+=8)g.fillRect(ox+x,y,3,1);});
   tile(12,"#f2f7fa",["#e2ecf2","#ffffff"]);
   tile(13,"#7a5230",["#654325","#8a6038"],ox=>{
     for(let x=0;x<T;x++){const d=4+((rnd()*2)|0);for(let y=0;y<d;y++){g.fillStyle="#f2f7fa";g.fillRect(ox+x,y,1,1);}}});
@@ -573,12 +587,21 @@ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);g
 const prog=gl.createProgram();
 gl.attachShader(prog,shader(gl.VERTEX_SHADER,`
 attribute vec3 pos;attribute vec2 uv;attribute float shade;attribute float sky;attribute float torch;
-uniform mat4 mvp;varying vec2 vUv;varying float vShade;varying float vSky;varying float vTorch;varying float vDist;
-void main(){vUv=uv;vShade=shade;vSky=sky;vTorch=torch;vec4 p=mvp*vec4(pos,1.0);vDist=-p.z;gl_Position=p;}`));
+uniform mat4 mvp;varying vec2 vUv;varying float vShade;varying float vSky;varying float vTorch;varying float vDist;varying vec3 vWorld;
+void main(){vUv=uv;vShade=shade;vSky=sky;vTorch=torch;vWorld=pos;vec4 p=mvp*vec4(pos,1.0);vDist=-p.z;gl_Position=p;}`));
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`
-precision mediump float;varying vec2 vUv;varying float vShade;varying float vSky;varying float vTorch;varying float vDist;
+precision mediump float;varying vec2 vUv;varying float vShade;varying float vSky;varying float vTorch;varying float vDist;varying vec3 vWorld;
 uniform sampler2D tex;uniform vec3 skyCol;uniform float alpha;uniform float daylight;uniform float uTime;
-void main(){vec2 uv=vUv;if(alpha<0.99)uv.x+=sin(uTime*2.2+vUv.y*46.0)*0.0016;vec4 c=texture2D(tex,uv);if(c.a<0.05)discard;if(alpha<0.99)c.rgb*=0.92+0.13*sin(uTime*3.0+vUv.x*60.0+vUv.y*40.0);
+void main(){vec2 uv=vUv;
+  // ماء يتحرك بوضوح: إزاحة خامة داخل حدود البلاطة + موجات لمعان عالمية متحركة
+  if(alpha<0.99){uv.x+=sin(uTime*1.7+vWorld.z*1.3)*0.0018;uv.y+=cos(uTime*1.3+vWorld.x*1.1)*0.0018;}
+  vec4 c=texture2D(tex,uv);if(c.a<0.05)discard;
+  if(alpha<0.99){
+    float wave=sin((vWorld.x+vWorld.z)*2.4-uTime*3.6)*0.5+sin((vWorld.x-vWorld.z)*3.7-uTime*5.2)*0.5;
+    float sparkle=smoothstep(0.72,0.98,sin(vWorld.x*7.0-uTime*4.0)*sin(vWorld.z*6.0+uTime*3.0));
+    c.rgb*=0.80+0.24*wave;
+    c.rgb+=vec3(0.10,0.16,0.20)*sparkle;
+  }
 float bright=vShade*max(vSky*(0.30+0.85*daylight),vTorch);
 vec3 col=c.rgb*bright;
 float fog=smoothstep(42.0,95.0,vDist);
@@ -657,13 +680,18 @@ function pushFace(sp,x,y,z,f,t,shadeMul,b){
   const uvs=[[u0,1],[u1,1],[u1,0],[u0,0]],tri=[0,1,2,0,2,3];
   const nx=x+f.d[0],ny=y+f.d[1],nz=z+f.d[2];
   const sky=skyAt(nx,ny,nz),tl=Math.max(torchLightAt(nx,ny,nz),lampLightAt(nx,ny,nz),(b===GLOWSTONE||b===LAMPON)?0.95:0);
-  const ao=f.c.map(c=>{ // ظل زوايا: تعتيم الركن المحاط بمكعبات مجاورة
-    let occ=0;const sx=c[0]?1:-1,sy2=c[1]?1:-1,sz=c[2]?1:-1;
-    if(f.d[0]===0&&isSolid(nx+sx,ny,nz))occ++;
-    if(f.d[1]===0&&isSolid(nx,ny+sy2,nz))occ++;
-    if(f.d[2]===0&&isSolid(nx,ny,nz+sz))occ++;
-    return 1-occ*0.16;});
-  for(const i of tri)sp.push(x+f.c[i][0],y+f.c[i][1],z+f.c[i][2],uvs[i][0],uvs[i][1],f.shade*(shadeMul||1)*ao[i],sky,tl);
+  // ظل زوايا AO قوي وواضح: جانبان وركن، بمستويات 0.38/0.58/0.76/1
+  const tang=[0,1,2].filter(a=>f.d[a]===0);
+  const ao=f.c.map(c=>{
+    const off=a=>{const o=[nx,ny,nz];o[a]+=c[a]?1:-1;return o;};
+    const o1=off(tang[0]),o2=off(tang[1]);
+    const s1=isSolid(o1[0],o1[1],o1[2])?1:0,s2=isSolid(o2[0],o2[1],o2[2])?1:0;
+    const oc=[nx,ny,nz];oc[tang[0]]+=c[tang[0]]?1:-1;oc[tang[1]]+=c[tang[1]]?1:-1;
+    const corner=isSolid(oc[0],oc[1],oc[2])?1:0;
+    const level=(s1&&s2)?0:3-(s1+s2+corner);
+    return [0.38,0.58,0.76,1.0][level];});
+  const quad=(ao[0]+ao[2]>=ao[1]+ao[3])?tri:[0,1,3,1,2,3];
+  for(const i of quad)sp.push(x+f.c[i][0],y+f.c[i][1],z+f.c[i][2],uvs[i][0],uvs[i][1],f.shade*(shadeMul||1)*ao[i],sky,tl);
 }
 function pushBoxTex(sp,x,y,z,sx,sy,sz,t){
   // صندوق صغير (مشعل) بنفس خامة الوجوه
@@ -707,7 +735,7 @@ function rebuildChunk(c){
     if(b===PORTALF||b===PORTALE){pushBoxTex(sp,x+0.08,y,z+0.35,0.84,1,0.3,tileOf(b,FACES[4]));continue;}
     for(const f of FACES){
       const nb=getB(x+f.d[0],y+f.d[1],z+f.d[2]);
-      const show=!isSolidB(nb)||(nb===GLASS&&b!==GLASS)||nb===LEAVES&&b!==LEAVES;
+      const show=!isSolidB(nb)||(nb===GLASS&&b!==GLASS)||nb===LEAVES; // وجوه الأوراق الداخلية تظهر عبر الثقوب
       if(!show)continue;
       pushFace(sp,x,y,z,f,tileOf(b,f),1,b);
     }
@@ -874,13 +902,68 @@ function spawnPoint(){
   if(!best)best={x:SX>>1,z:SZ>>1,h:heightAt(SX>>1,SZ>>1,save.seed)};
   return{x:best.x+0.5,y:best.h+1.01,z:best.z+0.5};
 }
+
+/* فكّ الحشر: لو اللاعب داخل مكعب أو ملتصق بأوراق/صبار، انقله لأقرب مكان مفتوح آمن */
+function playerStuck(){
+  if(collides(player.x,player.y,player.z))return true;
+  const eyeY=player.y+1.62;
+  const eb=getB(Math.floor(player.x),Math.floor(eyeY),Math.floor(player.z));
+  if(isSolidB(eb))return true;
+  // أوراق/صبار ملتصقة بالجسم أو العين تغطي الشاشة حتى لو لم تصادم رسميًا
+  const r=0.5;
+  for(let y=Math.floor(player.y);y<=Math.floor(player.y+1.8);y++)
+    for(let z=Math.floor(player.z-r);z<=Math.floor(player.z+r);z++)
+      for(let x=Math.floor(player.x-r);x<=Math.floor(player.x+r);x++){
+        const b=getB(x,y,z);
+        if(b===LEAVES||b===CACTUS)return true;
+      }
+  return false;
+}
+function safeColumn(x,z){
+  // عمود آمن: أرض صلبة، فراغ للجسم، سماء مكشوفة، لا ماء/حمم/صبار/أوراق حوله
+  for(let y=SY-3;y>=1;y--){
+    if(!isSolid(x,y,z))continue;
+    const ground=getB(x,y,z);
+    if(ground===LEAVES||ground===CACTUS||ground===LOG||ground===BIRCH)continue;
+    if(getB(x,y+1,z)!==AIR||getB(x,y+2,z)!==AIR)continue;
+    let clear=true;
+    for(let dy=3;dy<=8&&y+dy<SY;dy++)if(isSolid(x,y+dy,z)){clear=false;break;}
+    if(!clear)continue;
+    for(let dx=-1;dx<=1&&clear;dx++)for(let dz=-1;dz<=1&&clear;dz++)
+      for(let dy=1;dy<=2;dy++){const b=getB(x+dx,y+dy,z+dz);
+        if(b===LEAVES||b===CACTUS||b===LAVA){clear=false;break;}}
+    if(clear)return y+1.01;
+  }
+  return null;
+}
+function rescueIfStuck(){
+  if(!playerStuck())return false;
+  const cx=Math.floor(player.x),cz=Math.floor(player.z);
+  let best=null,bestD=1e9;
+  for(let r=0;r<=32;r++){
+    for(let x=Math.max(2,cx-r);x<=Math.min(SX-3,cx+r);x++)
+      for(let z=Math.max(2,cz-r);z<=Math.min(SZ-3,cz+r);z++){
+        if(Math.max(Math.abs(x-cx),Math.abs(z-cz))!==r)continue;
+        const y=safeColumn(x,z);
+        if(y===null)continue;
+        const d=(x+0.5-player.x)**2+(z+0.5-player.z)**2+(y-player.y)**2;
+        if(d<bestD){bestD=d;best={x:x+0.5,y,z:z+0.5};}
+      }
+    if(best)break; // أقرب حلقة فيها مكان آمن
+  }
+  if(!best){const sp=spawnPoint();best=sp;}
+  player.x=best.x;player.y=best.y;player.z=best.z;
+  player.vx=player.vy=player.vz=0;
+  return true;
+}
 function spawn(){const s=(save.spawnBed&&save.dim==="over")?save.spawnBed:spawnPoint();player.x=s.x;player.y=s.y;player.z=s.z;
   player.vx=player.vy=player.vz=0;player.yaw=0.6;player.pitch=-0.12;}
 genWorld();
 if(save.player&&isFinite(save.player.x)){Object.assign(player,save.player);player.vx=player.vy=player.vz=0;
   const px=Math.floor(player.x),py=Math.floor(player.y),pz=Math.floor(player.z);
   let underTree=false;for(let dy=2;dy<=5;dy++){const bb=getB(px,py+dy,pz);if(bb===LEAVES||bb===LOG||bb===BIRCH)underTree=true;}
-  if(underTree&&!save.played)spawn();}
+  if(underTree&&!save.played)spawn();
+  rescueIfStuck();}
 else spawn();
 function snapshotPlayer(){
   save.player={x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch};
@@ -1020,7 +1103,7 @@ function spawnDrop(id,x,y,z){
   drops.push({id,x:x+0.5,y:y+0.4,z:z+0.5,vx:(Math.random()-0.5)*1.6,vy:3.2,vz:(Math.random()-0.5)*1.6,age:0});
 }
 const MOB_TYPES={
- sheep:{name:"خروف",hp:8,hostile:false,speed:1.1,body:"#e8e4da",head:"#8a7a68",legs:"#6e5f4f",drop:"wool",food:"meat",w:0.9,h:0.85,legH:0.45},
+ sheep:{name:"خروف",hp:8,hostile:false,speed:1.1,body:"#cfc6b4",head:"#8a7a68",legs:"#6e5f4f",drop:"wool",food:"meat",w:0.9,h:0.85,legH:0.45},
  pig:{name:"خنزير",hp:10,hostile:false,speed:1.2,body:"#e8a0b4",head:"#e8a0b4",legs:"#c97f95",drop:"meat",w:0.9,h:0.62,legH:0.34},
  chicken:{name:"دجاجة",hp:4,hostile:false,speed:1.4,body:"#f4f4f4",head:"#f4f4f4",legs:"#e8a020",drop:"feather",food:"egg",w:0.55,h:0.55,legH:0.3},
  villager:{name:"قروي",hp:20,hostile:false,speed:1.3,body:"#6e8f4f",head:"#c89878",legs:"#5a4632",drop:"bread",w:0.62,h:1.05,legH:0.75,human:true},
@@ -1093,7 +1176,8 @@ function stepMobs(dt){
       const dx=m.tx-m.x,dz=m.tz-m.z,d=Math.hypot(dx,dz);
       if(d>0.6){m.yaw=Math.atan2(-dx,-dz);mx=dx/d*t.speed*0.6;mz=dz/d*t.speed*0.6;}
     }
-    const moving=Math.hypot(mx,mz)>0.05;
+    const moving=Math.hypot(mx,mz)>0.05;m.moving=moving;
+    m.amp=(m.amp||0)+(((moving?0.85:0))-(m.amp||0))*Math.min(1,dt*8);
     if(moving)m.phase+=dt*7;
     // حركة مع تصادم وقفز فوق مكعب واحد
     const r=t.w/2,h=t.legH+t.h;
@@ -1288,45 +1372,88 @@ for(let i=0;i<160;i++){const a=Math.random()*6.28,e=Math.random()*1.3+0.15;
 function mobVerts(v,m,now){
   const t=MOB_TYPES[m.type],flash=m.flash>0.4;
   const body=flash?"#ff5040":t.body,head=flash?"#ff5040":t.head,legs=flash?"#ff5040":t.legs;
-  const legSwing=Math.sin(m.phase)*0.22;
   const fwd=[-Math.sin(m.yaw),-Math.cos(m.yaw)],side=[Math.cos(m.yaw),-Math.sin(m.yaw)];
   const at=(fwdD,sideD)=>[m.x+fwd[0]*fwdD+side[0]*sideD,m.z+fwd[1]*fwdD+side[1]*sideD];
-  // أرجل
-  const legPos=t.human?[[-0.14,0],[0.14,0]]:[[-t.w*0.32,t.w*0.42],[t.w*0.32,t.w*0.42],[-t.w*0.32,-t.w*0.42],[t.w*0.32,-t.w*0.42]];
+  const moving=m.moving!==false;
+  const amp=(m.amp===undefined?0.85:m.amp); // زاوية تأرجح الأطراف بالراديان، واضحة من بعيد
+  // طرف يدور من مفصله (ورك/كتف): المركز على قوس التأرجح والميلان = زاوية التأرجح
+  function limb(hipF,hipS,hipY,len,thick,angle,color){
+    const cf=hipF+Math.sin(angle)*len/2,cy=hipY-Math.cos(angle)*len/2;
+    const p=at(cf,hipS);
+    pushColorBox(v,p[0],cy,p[1],thick,len,thick,m.yaw,color,1,angle);
+  }
+  // أرجل متعاكسة (القطرية معًا عند رباعيات الأرجل)
+  const legPos=t.human?[[-0.15,0],[0.15,0]]:[[-t.w*0.34,t.w*0.44],[t.w*0.34,t.w*0.44],[-t.w*0.34,-t.w*0.44],[t.w*0.34,-t.w*0.44]];
   legPos.forEach((lp,i)=>{
-    const p=t.human?at(0,lp[0]):at(lp[1],lp[0]);
-    const sw=(i%2?legSwing:-legSwing);
-    pushColorBox(v,p[0]+fwd[0]*sw,m.y+t.legH/2,p[1]+fwd[1]*sw,0.2,t.legH,0.2,m.yaw,legs);
+    const diag=t.human?(i%2===0):(i===0||i===3);
+    const angle=Math.sin(m.phase+(diag?0:Math.PI))*amp;
+    if(t.human)limb(0,lp[0],m.y+t.legH,t.legH,0.23,angle,legs);
+    else limb(lp[1],lp[0],m.y+t.legH,t.legH,0.2,angle,legs);
+    // حافر/قدم بلون مختلف في طرف الرجل
+    const footF=(t.human?0:lp[1])+Math.sin(angle)*t.legH;
+    const fp=at(footF,t.human?lp[0]:lp[0]);
+    pushColorBox(v,fp[0],m.y+t.legH-Math.cos(angle)*t.legH+0.05,fp[1],0.24,0.1,0.26,m.yaw,"#3a2c20",1,angle);
   });
-  // جسم
+  // جسم متعدد الألوان: أساسي + بطن/صدر فاتح + حزام/بقع
   const bodyLen=t.human?t.w:t.w*1.35;
-  pushColorBox(v,m.x,m.y+t.legH+t.h/2,m.z,t.w,t.h,bodyLen,m.yaw,body);
+  const bobY=moving?Math.abs(Math.sin(m.phase))*0.05:0;
+  const bodyY=m.y+t.legH+t.h/2+bobY;
+  pushColorBox(v,m.x,bodyY,m.z,t.w,t.h,bodyLen,m.yaw,body);
+  const bellyCol={sheep:"#f7f3e8",pig:"#f6c3d2",chicken:"#ffffff",villager:"#8fae5f",zombie:"#2f563e",spider:"#454552",ember:"#ff8a2a",voidboss:"#5e2ea6"}[m.type]||body;
+  {const p=at(bodyLen/2+0.012,0);
+   pushColorBox(v,p[0],bodyY-t.h*0.08,p[1],t.w*0.62,t.h*0.66,0.03,m.yaw,bellyCol);}
+  {const p=at(0,0); // حزام/خط ظهر
+   pushColorBox(v,p[0],bodyY+t.h*0.32,p[1],t.w+0.02,t.h*0.16,bodyLen*0.7,m.yaw,legs);}
+  if(m.type==="sheep"||m.type==="pig"){ // بقع على الجانبين
+    for(const sd of[-1,1]){const p=at(-bodyLen*0.18,sd*(t.w/2+0.012));
+      pushColorBox(v,p[0],bodyY+0.08,p[1],0.03,t.h*0.42,bodyLen*0.34,m.yaw,bellyCol);}
+  }
   // رأس
-  const hp=t.human?at(0,0):at(bodyLen/2+0.24,0);
-  const headY=m.y+t.legH+t.h+(t.human?0.26:-0.05);
-  const hs=t.type==="chicken"?0.34:t.human?0.5:0.48;
+  const hp=t.human?at(0,0):at(bodyLen/2+0.26,0);
+  const headY=m.y+t.legH+t.h+(t.human?0.28:-0.02)+bobY;
+  const hs=m.type==="chicken"?0.4:t.human?0.56:0.54;
   pushColorBox(v,hp[0],headY,hp[1],hs,hs,hs,m.yaw,head);
-  if(t.human){ // ذراعان، والوحش يمدّهما للأمام
-    const reach=m.type==="zombie"?0.55:0;
+  // شعر/قبعة/عرف فوق الرأس
+  const topCol={villager:"#4a3724",zombie:"#1e3a28",ember:"#ffb62e",voidboss:"#0e0820",chicken:"#e03a3a",sheep:"#f7f3e8"}[m.type];
+  if(topCol)pushColorBox(v,hp[0],headY+hs/2+0.05,hp[1],hs*0.92,0.12,hs*0.92,m.yaw,topCol);
+  // آذان
+  if(m.type==="sheep"||m.type==="pig"||m.type==="villager"){
+    for(const sd of[-1,1]){const p=at(t.human?0:bodyLen/2+0.26,sd*(hs/2+0.07));
+      pushColorBox(v,p[0],headY+hs*0.18,p[1],0.1,0.2,0.16,m.yaw,m.type==="pig"?"#d97f9c":head);}
+  }
+  if(t.human){ // ذراعان تدوران من الكتف عكس الرجلين، والوحش يمدّهما
     for(const sd of[-1,1]){
-      const armSwing=m.type==="zombie"?0:Math.sin(m.phase+(sd>0?Math.PI:0))*0.14;
-      const p=at(reach+armSwing,sd*(t.w/2+0.13));
-      pushColorBox(v,p[0],m.y+t.legH+t.h*0.55,p[1],0.18,t.h*0.95,0.18,m.yaw,m.type==="zombie"?head:body);
+      const angle=m.type==="zombie"?-1.35:Math.sin(m.phase+(sd>0?0:Math.PI))*amp*0.9;
+      limb(0,sd*(t.w/2+0.15),m.y+t.legH+t.h*0.92+bobY,t.h*0.95,0.2,angle,m.type==="zombie"?head:body);
+      const handF=Math.sin(angle)*t.h*0.95;
+      const hp2=at(handF,sd*(t.w/2+0.15));
+      pushColorBox(v,hp2[0],m.y+t.legH+t.h*0.92-Math.cos(angle)*t.h*0.95+bobY,hp2[1],0.22,0.16,0.22,m.yaw,head,1,angle);
     }
   }
-  { // عيون وفم على الوجه الأمامي
-    const eyeY=headY+hs*0.12,front=(t.human?hs/2:bodyLen/2+0.24+hs/2)+0.012;
-    for(const sd of[-1,1]){const p=at(front,sd*hs*0.24);
-      pushColorBox(v,p[0],eyeY,p[1],0.09,0.13,0.03,m.yaw,m.type==="zombie"||m.type==="spider"?"#ff3020":"#1c1c1c");}
+  { // وجه كبير واضح: بياض عين وبؤبؤ وأنف/خطم وفم
+    const front=(t.human?hs/2:bodyLen/2+0.26+hs/2)+0.015;
+    const eyeY=headY+hs*0.14;
+    const eyeCol=m.type==="zombie"||m.type==="spider"||m.type==="voidboss"?"#ff3020":"#ffffff";
+    for(const sd of[-1,1]){
+      const p=at(front,sd*hs*0.26);
+      pushColorBox(v,p[0],eyeY,p[1],0.15,0.19,0.035,m.yaw,eyeCol);
+      const pp=at(front+0.02,sd*hs*0.26);
+      pushColorBox(v,pp[0],eyeY,pp[1],0.07,0.11,0.035,m.yaw,"#14100c");
+      if(t.human){const bp=at(front,sd*hs*0.26); // حاجب
+        pushColorBox(v,bp[0],eyeY+0.15,bp[1],0.17,0.05,0.035,m.yaw,"#2c1e12");}
+    }
+    // أنف/خطم بارز
+    const noseCol={pig:"#d97f9c",sheep:"#5a4a3a",chicken:"#e8a020",villager:"#b8845e",zombie:"#3f6e4f",spider:"#1c1c22",ember:"#ffb62e",voidboss:"#8a4ae0"}[m.type]||"#4a3226";
+    const np=at(front+0.05,0);
+    pushColorBox(v,np[0],headY-hs*0.12,np[1],m.type==="pig"?0.34:0.18,m.type==="villager"?0.3:0.18,0.12,m.yaw,noseCol);
+    if(m.type==="pig")for(const sd of[-1,1]){const p=at(front+0.12,sd*0.09);
+      pushColorBox(v,p[0],headY-hs*0.12,p[1],0.06,0.08,0.03,m.yaw,"#8a4a5e");}
+    // فم عريض
     const mp=at(front,0);
-    pushColorBox(v,mp[0],headY-hs*0.24,mp[1],hs*0.34,0.05,0.03,m.yaw,"#4a3226");
+    pushColorBox(v,mp[0],headY-hs*0.36,mp[1],hs*0.44,0.07,0.035,m.yaw,m.type==="zombie"?"#5e1414":"#4a2c20");
   }
-  if(m.type==="chicken"){const p=at(bodyLen/2+0.5,0);
-    pushColorBox(v,p[0],headY-0.05,p[1],0.18,0.12,0.24,m.yaw,"#e8a020");}
-  if(m.type==="pig"){const p=at(bodyLen/2+0.52,0);
-    pushColorBox(v,p[0],headY-0.04,p[1],0.3,0.2,0.14,m.yaw,"#d97f9c");}
-  if(m.type==="spider"){for(const sd of[-1,1]){const p=at(0.35,sd*0.3);
-    pushColorBox(v,p[0],headY,p[1],0.09,0.09,0.09,m.yaw,"#ff3020");}}
+  if(m.type==="spider"){for(const sd of[-1,1]){const p=at(bodyLen/2+0.55,sd*0.34);
+    pushColorBox(v,p[0],headY+0.1,p[1],0.13,0.13,0.13,m.yaw,"#ff3020");}}
 }
 const ITEM_COLORS={stick:"#8a6a42",coal:"#222222",iron:"#d8c8b8",gold:"#f7d038",diamond:"#5ff2e0",
  wool:"#e8e4da",apple:"#d83a2e",bread:"#c89858",meat:"#b04a3a",egg:"#f4ead4",feather:"#f4f4f4",bone:"#e8e2d0"};
@@ -1403,7 +1530,7 @@ function frame(now){
   const ey=playing?player.y+1.62:30;
   const ez=playing?player.z:SZ/2+Math.cos(now/30000)*26;
   const bob=(playing&&player.onGround&&Math.hypot(player.vx,player.vz)>0.5)?Math.sin(now/95)*0.045:0;
-  const mvp=mul(perspective(1.222,asp,0.1,320),viewMat(ex,ey+bob,ez,yaw,pitch)); // زاوية رؤية ٧٠ درجة واهتزاز مشي خفيف
+  const mvp=mul(perspective(FOV_RAD,asp,0.1,320),viewMat(ex,ey+bob,ez,yaw,pitch)); // زاوية رؤية رأسية ٧٠ درجة واهتزاز مشي خفيف
   // سماء: شمس وقمر ونجوم وغيوم
   const sv=[];
   const sunDir=[Math.cos(sunAng)*0.45,Math.sin(sunAng),0.35];
@@ -1542,6 +1669,7 @@ function startPlay(mode){
     const px=Math.floor(player.x),py=Math.floor(player.y),pz=Math.floor(player.z);let under=false;
     for(let dy=2;dy<=5;dy++){const bb=getB(px,py+dy,pz);if(bb===LEAVES||bb===LOG||bb===BIRCH)under=true;}
     if(under||save.dim!=="over")spawn();} // بداية النجاة في وضح النهار ومكان مفتوح
+  rescueIfStuck(); // فكّ حشر عند كل دخول، حتى لو الحفظ قديم داخل أوراق/صبار
   startMusic();
   if(save.mode==="creative"){player.fly=player.fly||false;}
   else player.fly=false;
@@ -1630,6 +1758,7 @@ function importSaveData(data){
   genWorld();
   if(save.player&&isFinite(save.player.x)){Object.assign(player,save.player);player.vx=player.vy=player.vz=0;}
   else spawn();
+  rescueIfStuck();
   spawnMobsInitial();
   for(const c of chunks)c.dirty=true;rebuildDirty();
   renderHotbar();renderVitals();refreshSaveInfo();persist(true);
@@ -1892,6 +2021,7 @@ function travelTo(dim){
     const s=spawnPoint();player.x=s.x;player.y=s.y;player.z=s.z;
   }
   player.vx=player.vy=player.vz=0;
+  rescueIfStuck();
   for(const c of chunks)c.dirty=true;rebuildDirty();
   spawnMobsInitial();snapshotPlayer();persist(true);
   toast(dim==="fire"?"🔥 وصلت بُعد الجمر! بوابة العودة بجانبك":dim==="end"?"🌌 وصلت بُعد الفراغ! احذر وحشه":"🌍 رجعت لعالمك");
@@ -2021,7 +2151,7 @@ window.__alam={get save(){return save},player,mobs,drops,raycast,startPlay,setBl
  get lastRebuildMs(){return lastRebuildMs},
  viewMat,perspective,tryInteract,travelTo,placeBlock,equipBestArmor,trade,smeltNow,enchantHeld,toggleSwitch,recomputePulse,
  get dim(){return save.dim},get xp(){return save.xp},set xp(v){save.xp=v;},
- spawnPoint,armorPoints,
+ spawnPoint,armorPoints,rescueIfStuck,playerStuck,mobVerts,FOV_DEG,GAME_VERSION,
  worldStats(){const c={};for(let i=0;i<world.length;i++)c[world[i]]=(c[world[i]]||0)+1;return c;},
  SX,SY,SZ};
 </script>
